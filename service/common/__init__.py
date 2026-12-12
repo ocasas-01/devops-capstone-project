@@ -1,2 +1,1 @@
 """Common package utilities."""
-
