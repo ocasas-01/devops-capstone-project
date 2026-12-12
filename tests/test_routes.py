@@ -1,6 +1,8 @@
 """
 Product API Service Test Suite
 """
+from service.models import db, init_db, Product
+
 import os
 import logging
 from unittest import TestCase
