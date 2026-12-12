@@ -6,8 +6,9 @@ import logging
 import unittest
 
 from service import app
-
+from service.models import Product, db
 from tests.factories import ProductFactory
+
 
 DATABASE_URI = os.getenv(
     "DATABASE_URI", "postgresql://postgres:postgres@localhost:5432/postgres"
