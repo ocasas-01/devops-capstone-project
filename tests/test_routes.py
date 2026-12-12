@@ -6,7 +6,6 @@ import logging
 from unittest import TestCase
 from urllib.parse import quote_plus
 from service import app
-from service.models import db, init_db, Product, Category
 from service.common import status
 from tests.factories import ProductFactory
 
