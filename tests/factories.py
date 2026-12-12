@@ -1,3 +1,5 @@
+import factory
+from factory.fuzzy import FuzzyChoice
 
 from service.models import Product, Category
 
