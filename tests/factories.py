@@ -3,6 +3,7 @@ from factory.fuzzy import FuzzyChoice
 
 from service.models import Product, Category
 
+
 class ProductFactory(factory.Factory):
 
     """Creates fake products"""
