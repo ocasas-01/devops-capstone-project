@@ -1,29 +1,23 @@
+"""
+Test Factory to make fake objects for testing
+"""
+from datetime import date
 import factory
-from factory.fuzzy import FuzzyChoice
+from factory.fuzzy import FuzzyDate
+from service.models import Account
 
-from service.models import Product, Category
 
+class AccountFactory(factory.Factory):
+    """Creates fake Accounts"""
 
-class ProductFactory(factory.Factory):
+    class Meta:  # pylint: disable=too-few-public-methods
+        """Maps factory to data model"""
 
-    """Creates fake products"""
-
-    class Meta:
-
-        model = Product
+        model = Account
 
     id = factory.Sequence(lambda n: n)
-
-    name = factory.Faker("word")
-
-    description = factory.Faker("text")
-
-    price = factory.Faker(
-
-        "pydecimal", left_digits=3, right_digits=2, positive=True
-
-    )
-
-    available = FuzzyChoice(choices=[True, False])
-
-    category = FuzzyChoice(choices=Category)
+    name = factory.Faker("name")
+    email = factory.Faker("email")
+    address = factory.Faker("address")
+    phone_number = factory.Faker("phone_number")
+    date_joined = FuzzyDate(date(2008, 1, 1))
