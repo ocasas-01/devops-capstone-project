@@ -1,22 +1,20 @@
 """
-Test cases for Product Model
+Test cases for Account Model
 """
 import os
 import logging
 import unittest
-
 from service import app
-from service.models import Product, db
-from tests.factories import ProductFactory
-
+from service.models import Account, DataValidationError, db
+from tests.factories import AccountFactory
 
 DATABASE_URI = os.getenv(
     "DATABASE_URI", "postgresql://postgres:postgres@localhost:5432/postgres"
 )
 
 
-class TestProductModel(unittest.TestCase):
-    """Test Cases for Product Model"""
+class TestAccount(unittest.TestCase):
+    """Test Cases for Account Model"""
 
     @classmethod
     def setUpClass(cls):
@@ -25,112 +23,106 @@ class TestProductModel(unittest.TestCase):
         app.config["DEBUG"] = False
         app.config["SQLALCHEMY_DATABASE_URI"] = DATABASE_URI
         app.logger.setLevel(logging.CRITICAL)
-        Product.init_db(app)
+        Account.init_db(app)
 
     @classmethod
     def tearDownClass(cls):
         """This runs once after the entire test suite"""
-        db.session.close()
 
     def setUp(self):
         """This runs before each test"""
-        db.session.query(Product).delete()
+        db.session.query(Account).delete()
         db.session.commit()
 
     def tearDown(self):
         """This runs after each test"""
         db.session.remove()
 
-    ######################################################################
-    #  T E S T   C A S E S
-    ######################################################################
+    def test_create_an_account(self):
+        """It should Create an Account and assert that it exists"""
+        fake_account = AccountFactory()
+        account = Account(
+            name=fake_account.name,
+            email=fake_account.email,
+            address=fake_account.address,
+            phone_number=fake_account.phone_number,
+            date_joined=fake_account.date_joined,
+        )
+        self.assertIsNotNone(account)
+        self.assertEqual(account.id, None)
+        account.create()
+        self.assertIsNotNone(account.id)
+        found = Account.all()
+        self.assertEqual(len(found), 1)
+        data = Account.find(account.id)
+        self.assertEqual(data.name, account.name)
 
-    # Task 2a: READ test case
-    def test_read_a_product(self):
-        """It should Read a Product"""
-        product = ProductFactory()
-        product.id = None
-        product.create()
-        self.assertIsNotNone(product.id)
-        found_product = Product.find(product.id)
-        self.assertEqual(found_product.id, product.id)
-        self.assertEqual(found_product.name, product.name)
-        self.assertEqual(found_product.description, product.description)
-        self.assertEqual(found_product.price, product.price)
-        self.assertEqual(found_product.available, product.available)
-        self.assertEqual(found_product.category, product.category)
+    def test_read_an_account(self):
+        """It should Read an account"""
+        account = AccountFactory()
+        account.create()
+        found_account = Account.find(account.id)
+        self.assertEqual(found_account.id, account.id)
+        self.assertEqual(found_account.name, account.name)
 
-    # Task 2b: UPDATE test case
-    def test_update_a_product(self):
-        """It should Update a Product"""
-        product = ProductFactory()
-        product.id = None
-        product.create()
-        self.assertIsNotNone(product.id)
-        product.description = "Updated description"
-        original_id = product.id
-        product.update()
-        self.assertEqual(product.id, original_id)
-        self.assertEqual(product.description, "Updated description")
-        products = Product.all()
-        self.assertEqual(len(products), 1)
-        self.assertEqual(products[0].id, original_id)
-        self.assertEqual(products[0].description, "Updated description")
+    def test_update_an_account(self):
+        """It should Update an account"""
+        account = AccountFactory(email="advent@change.me")
+        account.create()
+        self.assertEqual(account.email, "advent@change.me")
+        account.email = "XYZZY@plugh.com"
+        account.update()
+        found_account = Account.find(account.id)
+        self.assertEqual(found_account.email, "XYZZY@plugh.com")
 
-    # Task 2c: DELETE test case
-    def test_delete_a_product(self):
-        """It should Delete a Product"""
-        product = ProductFactory()
-        product.create()
-        self.assertEqual(len(Product.all()), 1)
-        product.delete()
-        self.assertEqual(len(Product.all()), 0)
+    def test_delete_an_account(self):
+        """It should Delete an account from the database"""
+        accounts = Account.all()
+        self.assertEqual(accounts, [])
+        account = AccountFactory()
+        account.create()
+        self.assertEqual(len(Account.all()), 1)
+        account.delete()
+        self.assertEqual(len(Account.all()), 0)
 
-    # Task 2d: LIST ALL test case
-    def test_list_all_products(self):
-        """It should List all Products in the database"""
-        products = Product.all()
-        self.assertEqual(products, [])
-        for _ in range(5):
-            product = ProductFactory()
-            product.create()
-        self.assertEqual(len(Product.all()), 5)
+    def test_list_all_accounts(self):
+        """It should List all Accounts in the database"""
+        accounts = Account.all()
+        self.assertEqual(accounts, [])
+        for account in AccountFactory.create_batch(5):
+            account.create()
+        self.assertEqual(len(Account.all()), 5)
 
-    # Task 2e: FIND BY NAME test case
     def test_find_by_name(self):
-        """It should Find a Product by Name"""
-        products = ProductFactory.create_batch(5)
-        for product in products:
-            product.create()
-        name = products[0].name
-        count = len([product for product in products if product.name == name])
-        found = Product.find_by_name(name)
-        self.assertEqual(found.count(), count)
-        for product in found:
-            self.assertEqual(product.name, name)
+        """It should Find an Account by name"""
+        account = AccountFactory()
+        account.create()
+        same_account = Account.find_by_name(account.name)[0]
+        self.assertEqual(same_account.id, account.id)
+        self.assertEqual(same_account.name, account.name)
 
-    # Task 2f: FIND BY CATEGORY test case
-    def test_find_by_category(self):
-        """It should Find Products by Category"""
-        products = ProductFactory.create_batch(10)
-        for product in products:
-            product.create()
-        category = products[0].category
-        count = len([product for product in products if product.category == category])
-        found = Product.find_by_category(category)
-        self.assertEqual(found.count(), count)
-        for product in found:
-            self.assertEqual(product.category, category)
+    def test_serialize_an_account(self):
+        """It should Serialize an account"""
+        account = AccountFactory()
+        serial_account = account.serialize()
+        self.assertEqual(serial_account["id"], account.id)
+        self.assertEqual(serial_account["name"], account.name)
 
-    # Task 2g: FIND BY AVAILABILITY test case
-    def test_find_by_availability(self):
-        """It should Find Products by Availability"""
-        products = ProductFactory.create_batch(10)
-        for product in products:
-            product.create()
-        available = products[0].available
-        count = len([product for product in products if product.available == available])
-        found = Product.find_by_availability(available)
-        self.assertEqual(found.count(), count)
-        for product in found:
-            self.assertEqual(product.available, available)
+    def test_deserialize_an_account(self):
+        """It should Deserialize an account"""
+        account = AccountFactory()
+        account.create()
+        serial_account = account.serialize()
+        new_account = Account()
+        new_account.deserialize(serial_account)
+        self.assertEqual(new_account.name, account.name)
+
+    def test_deserialize_with_key_error(self):
+        """It should not Deserialize an account with a KeyError"""
+        account = Account()
+        self.assertRaises(DataValidationError, account.deserialize, {})
+
+    def test_deserialize_with_type_error(self):
+        """It should not Deserialize an account with a TypeError"""
+        account = Account()
+        self.assertRaises(DataValidationError, account.deserialize, [])
