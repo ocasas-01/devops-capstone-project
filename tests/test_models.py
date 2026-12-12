@@ -4,9 +4,9 @@ Test cases for Product Model
 import os
 import logging
 import unittest
-from decimal import Decimal
+
 from service import app
-from service.models import Product, Category, db
+
 from tests.factories import ProductFactory
 
 DATABASE_URI = os.getenv(
